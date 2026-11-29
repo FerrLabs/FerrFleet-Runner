@@ -23,5 +23,3 @@ jobs:
       contents: read
       security-events: write
     uses: FerrLabs/.github/.github/workflows/reusable-security-scan.yml@ff08e6840456d0564b66a1b2e7a9e686111b84db # main
-    secrets:
-      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
