@@ -258,6 +258,6 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: FerrLabs/.github/.github/workflows/reusable-ferrflow-release.yml@3caec658e3b3d89f3d9c2d1e8ffe12798def4a43 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-ferrflow-release.yml@ff08e6840456d0564b66a1b2e7a9e686111b84db # main
     secrets:
       TAG_SIGNING_KEY: ${{ secrets.TAG_SIGNING_KEY }}
