@@ -11,7 +11,7 @@ permissions:
 jobs:
   fuzz:
     name: Fuzz
-    uses: FerrLabs/.github/.github/workflows/reusable-fuzz-rust.yml@8d4ca87ab13ec04ca3b77a806fcf619803dd94c2 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-fuzz-rust.yml@e8c13e73fe8ac6c55f5361ef3f60cdd6f07391fa # main
     with:
       max-total-time: 180
       timeout-minutes: 30
