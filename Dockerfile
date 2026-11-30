@@ -41,7 +41,7 @@ RUN su runner -c "curl -fsSL https://claude.ai/install.sh | bash -s -- '${CLAUDE
  && /home/runner/.local/bin/claude --version
 
 COPY --from=builder /build/target/release/ferrfleet-runner /usr/local/bin/ferrfleet-runner
-COPY --from=grafana/mcp-grafana:2.3.0@sha256:c27248b5919d09d64ea273ca1b128b32902c6796f6e2dfcd11849d4f1363f9ed /app/mcp-grafana /usr/local/bin/mcp-grafana
+COPY --from=grafana/mcp-grafana:2.4.0@sha256:63d4501d3166c2b9242d8a2b5b7df8892c59c6c477be3a2a61bcf8a252671f31 /app/mcp-grafana /usr/local/bin/mcp-grafana
 RUN install -d -o runner -g runner /workdir \
  && git config --system --add safe.directory /workdir
 
