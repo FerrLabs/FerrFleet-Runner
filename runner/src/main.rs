@@ -311,6 +311,10 @@ mod working_dir_tests {
     }
 }
 
+#[allow(
+    deprecated,
+    reason = "ring has no post-quantum support; aws-lc-rs would need a C toolchain for the static musl builds"
+)]
 fn install_crypto_provider() -> Result<()> {
     rustls::crypto::ring::default_provider()
         .install_default()

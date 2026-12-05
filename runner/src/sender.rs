@@ -74,6 +74,10 @@ impl EventSender {
     }
 
     #[cfg(test)]
+    #[allow(
+        deprecated,
+        reason = "ring has no post-quantum support; aws-lc-rs would need a C toolchain for the static musl builds"
+    )]
     pub fn for_tests(api_url: &str, backoff: Backoff, timeout: Duration) -> Self {
         let _ = rustls::crypto::ring::default_provider().install_default();
         Self::configured(

@@ -32,6 +32,10 @@ const TIMINGS: Timings = Timings {
     second: Duration::from_millis(20),
 };
 
+#[allow(
+    deprecated,
+    reason = "ring has no post-quantum support; aws-lc-rs would need a C toolchain for the static musl builds"
+)]
 fn config(api: &FakeApi) -> AgentConfig {
     let _ = rustls::crypto::ring::default_provider().install_default();
     AgentConfig {
