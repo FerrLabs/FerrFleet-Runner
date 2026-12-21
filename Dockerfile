@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM rust:1.100-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS builder
+FROM rust:1.100-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS builder
 WORKDIR /build
 
 COPY Cargo.toml Cargo.lock ./
@@ -8,7 +8,7 @@ COPY runner ./runner
 
 RUN cargo build --release --bin ferrfleet-runner
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
 
 # `image.source` is what the GHCR package page links to. Without it the package
 # keeps whatever repository first published it, which here was the private
@@ -41,7 +41,7 @@ RUN su runner -c "curl -fsSL https://claude.ai/install.sh | bash -s -- '${CLAUDE
  && /home/runner/.local/bin/claude --version
 
 COPY --from=builder /build/target/release/ferrfleet-runner /usr/local/bin/ferrfleet-runner
-COPY --from=grafana/mcp-grafana:2.7.0@sha256:e01df3c489fd9efcc93c768b0bcc6db7d4884e2b814bd64a7c61f97f8249d67b /app/mcp-grafana /usr/local/bin/mcp-grafana
+COPY --from=grafana/mcp-grafana:2.10.0@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d /app/mcp-grafana /usr/local/bin/mcp-grafana
 RUN install -d -o runner -g runner /workdir \
  && git config --system --add safe.directory /workdir
 
