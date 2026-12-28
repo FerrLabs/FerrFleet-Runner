@@ -254,14 +254,14 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       pull-requests: read
-    uses: FerrLabs/.github/.github/workflows/reusable-pr-title.yml@980ec377d9c8e859704bb6a6e3c7b43cac0b2287 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-pr-title.yml@6a308b4cb0d862cbc8387512aed7fa582cc65871 # main
 
   security:
     name: Secrets + CVE
     permissions:
       contents: read
       security-events: write
-    uses: FerrLabs/.github/.github/workflows/reusable-security-scan.yml@980ec377d9c8e859704bb6a6e3c7b43cac0b2287 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-security-scan.yml@6a308b4cb0d862cbc8387512aed7fa582cc65871 # main
     secrets: inherit
 
   all-passed:
@@ -269,7 +269,7 @@ jobs:
     if: always()
     needs: [check, deny, fuzz-build, musl, image, action, chart, title, security]
     permissions: {}
-    uses: FerrLabs/.github/.github/workflows/reusable-all-passed.yml@980ec377d9c8e859704bb6a6e3c7b43cac0b2287 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-all-passed.yml@6a308b4cb0d862cbc8387512aed7fa582cc65871 # main
     with:
       needs: ${{ toJSON(needs) }}
       must-run: ${{ github.event_name == 'pull_request' && 'title' || '' }}
@@ -285,6 +285,6 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: FerrLabs/.github/.github/workflows/reusable-ferrflow-release.yml@980ec377d9c8e859704bb6a6e3c7b43cac0b2287 # main
+    uses: FerrLabs/.github/.github/workflows/reusable-ferrflow-release.yml@6a308b4cb0d862cbc8387512aed7fa582cc65871 # main
     secrets:
       TAG_SIGNING_KEY: ${{ secrets.TAG_SIGNING_KEY }}
