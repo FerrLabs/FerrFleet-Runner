@@ -648,14 +648,15 @@ mod tests {
         let real_path = std::env::var("PATH").unwrap_or_default();
         let fake_path = format!("{}:{real_path}", fake_bin_dir.display());
 
-        let output = std::process::Command::new(&script.path)
-            .arg(GITHUB_PROMPT)
-            .env("PATH", fake_path)
-            .env("FERRFLEET_API_URL", "http://127.0.0.1:1")
-            .env("FERRFLEET_RUN_ID", "test-run")
-            .env("FERRFLEET_RUN_TOKEN", "t0ken")
-            .output()
-            .expect("lancement du script askpass avec le faux curl");
+        let output = run_askpass(
+            std::process::Command::new(&script.path)
+                .arg(GITHUB_PROMPT)
+                .env("PATH", fake_path)
+                .env("FERRFLEET_API_URL", "http://127.0.0.1:1")
+                .env("FERRFLEET_RUN_ID", "test-run")
+                .env("FERRFLEET_RUN_TOKEN", "t0ken"),
+        )
+        .expect("lancement du script askpass avec le faux curl");
 
         let _ = std::fs::remove_dir_all(&fake_bin_dir);
 
@@ -667,6 +668,22 @@ mod tests {
             output.stdout.is_empty(),
             "le script ne doit rien imprimer (donc pas de mot de passe vide) quand curl echoue"
         );
+    }
+
+    /// Un script fraichement ecrit peut etre execute alors qu'un `fork` d'un
+    /// test parallele detient encore le descripteur d'ecriture : `exec` rend
+    /// alors ETXTBSY, transitoire. On retente brievement.
+    fn run_askpass(cmd: &mut std::process::Command) -> std::io::Result<std::process::Output> {
+        let mut attempts = 0;
+        loop {
+            match cmd.output() {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 20 => {
+                    attempts += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                }
+                other => return other,
+            }
+        }
     }
 
     const GITHUB_PROMPT: &str = "Password for 'https://x-access-token@github.com': ";
@@ -690,14 +707,15 @@ mod tests {
             dir.display(),
             std::env::var("PATH").unwrap_or_default()
         );
-        let output = std::process::Command::new(&script.path)
-            .arg(prompt)
-            .env("PATH", path_var)
-            .env("FERRFLEET_API_URL", "http://127.0.0.1:1")
-            .env("FERRFLEET_RUN_ID", "test-run")
-            .env("FERRFLEET_RUN_TOKEN", "t0ken")
-            .output()
-            .expect("lancement du script askpass");
+        let output = run_askpass(
+            std::process::Command::new(&script.path)
+                .arg(prompt)
+                .env("PATH", path_var)
+                .env("FERRFLEET_API_URL", "http://127.0.0.1:1")
+                .env("FERRFLEET_RUN_ID", "test-run")
+                .env("FERRFLEET_RUN_TOKEN", "t0ken"),
+        )
+        .expect("lancement du script askpass");
         let calls = std::fs::read_to_string(dir.join("calls")).unwrap_or_default();
         let _ = std::fs::remove_dir_all(&dir);
         (output, calls)

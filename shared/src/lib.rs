@@ -250,7 +250,7 @@ pub mod pricing {
     /// The API itself now prices from `ferrfleet_api::credits::pricing`, which
     /// reads per-model rates from `model_pricing` keyed on the run's
     /// `planned_model` rather than assuming every run is Sonnet.
-    #[deprecated(note = "use ferrfleet_api::credits::pricing instead")]
+    #[deprecated(since = "0.1.0", note = "use ferrfleet_api::credits::pricing instead")]
     #[must_use]
     pub fn cost_usd_for_sonnet(
         input_tokens: u32,
