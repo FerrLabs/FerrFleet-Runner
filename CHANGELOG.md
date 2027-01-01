@@ -4,6 +4,12 @@ All notable changes to `runner` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.17.0] - 2027-01-01
+
+### Features
+
+- feat(push): publish agent commits signed by GitHub (#215)
+
 ## [1.16.1] - 2026-12-26
 
 ### Bug Fixes
