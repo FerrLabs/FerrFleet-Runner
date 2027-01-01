@@ -446,3 +446,158 @@ async fn a_push_that_failed_halfway_is_resumed_without_duplicates() {
         "two\none"
     );
 }
+
+struct Lcg(u64);
+
+impl Lcg {
+    fn next(&mut self) -> u64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        self.0 >> 33
+    }
+
+    fn below(&mut self, n: usize) -> usize {
+        usize::try_from(self.next()).unwrap() % n
+    }
+
+    fn bytes(&mut self) -> Vec<u8> {
+        let len = self.below(40);
+        (0..len)
+            .map(|_| u8::try_from(self.next() & 0xff).unwrap())
+            .collect()
+    }
+}
+
+const SWEEP_PATHS: [&str; 6] = [
+    "a.txt",
+    "with space.md",
+    "dir/nested/é ü.bin",
+    "dir/x",
+    "tab\there",
+    "exec.sh",
+];
+
+fn sweep_repos() -> Repos {
+    let repos = Repos::on_pr_branch();
+    repos.write("exec.sh", "#!/bin/sh\n");
+    std::fs::set_permissions(
+        repos.work.join("exec.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    git(&repos.work, &["add", "exec.sh"]);
+    git(&repos.work, &["commit", "-q", "-m", "exec"]);
+    git(&repos.work, &["push", "-q", "origin", "pr"]);
+    repos
+}
+
+fn random_change(repos: &Repos, rng: &mut Lcg) {
+    let path = SWEEP_PATHS[rng.below(SWEEP_PATHS.len())];
+    let full = repos.work.join(path);
+    if full.exists() && path != "exec.sh" && rng.below(3) == 0 {
+        std::fs::remove_file(&full).unwrap();
+    } else {
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        let mut contents = rng.bytes();
+        contents.push(b'.');
+        std::fs::write(&full, contents).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn sweep_published_tree_and_history_match_the_local_commits() {
+    for seed in 0..24_u64 {
+        let mut rng = Lcg(seed);
+        let repos = sweep_repos();
+        let commits = 1 + rng.below(3);
+        let mut headlines = Vec::new();
+        for n in 0..commits {
+            for _ in 0..=rng.below(4) {
+                random_change(&repos, &mut rng);
+            }
+            repos.write("count.txt", &format!("{seed}-{n}\n"));
+            git(&repos.work, &["add", "-A"]);
+            let headline = format!("change {seed}-{n}");
+            git(
+                &repos.work,
+                &["commit", "-q", "-m", &format!("{headline}\n\nbody {n}\n")],
+            );
+            headlines.push(headline);
+        }
+        let local_tree = git(&repos.work, &["rev-parse", "HEAD^{tree}"]);
+        let api = repos.fake_github().await;
+
+        let published = repos.publish(&api, "pr", true).await.unwrap();
+
+        assert_eq!(published.commits, commits, "seed {seed}");
+        assert_eq!(published.head, repos.origin_head("pr"), "seed {seed}");
+        assert_eq!(
+            git(&repos.origin, &["rev-parse", "pr^{tree}"]),
+            local_tree,
+            "seed {seed}"
+        );
+        assert_eq!(
+            git(&repos.origin, &["ls-tree", "pr", "exec.sh"])
+                .split(' ')
+                .next(),
+            Some("100755"),
+            "seed {seed}"
+        );
+        headlines.reverse();
+        let count = format!("-{commits}");
+        assert_eq!(
+            git(&repos.origin, &["log", "--format=%s", &count, "pr"]),
+            headlines.join("\n"),
+            "seed {seed}"
+        );
+        let sent = inputs(&api);
+        for (n, input) in sent.iter().enumerate() {
+            assert_eq!(input["message"]["body"], format!("body {n}"), "seed {seed}");
+        }
+        assert_eq!(
+            git(&repos.work, &["status", "--porcelain"]),
+            "",
+            "seed {seed}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn sweep_any_mode_change_is_refused_before_anything_is_sent() {
+    let modes: [(&str, &str); 3] = [("exec.sh", "-x"), ("a.txt", "+x"), ("kept.txt", "+x")];
+    for seed in 0..12_u64 {
+        let mut rng = Lcg(seed);
+        let repos = sweep_repos();
+        let before = repos.origin_head("pr");
+        let commits = 1 + rng.below(3);
+        let bad = rng.below(commits);
+        for n in 0..commits {
+            random_change(&repos, &mut rng);
+            git(&repos.work, &["add", "-A"]);
+            if n == bad {
+                let (path, flag) = modes[rng.below(modes.len())];
+                if !repos.work.join(path).exists() {
+                    repos.write(path, "x\n");
+                    git(&repos.work, &["add", path]);
+                }
+                git(
+                    &repos.work,
+                    &["update-index", &format!("--chmod={flag}"), path],
+                );
+            }
+            git(
+                &repos.work,
+                &["commit", "-q", "--allow-empty", "-m", &format!("c{n}")],
+            );
+        }
+        let api = repos.fake_github().await;
+
+        let err = repos.publish(&api, "pr", true).await.unwrap_err();
+
+        assert!(err.to_string().contains("mode"), "seed {seed}: {err}");
+        assert!(api.received().is_empty(), "seed {seed}");
+        assert_eq!(repos.origin_head("pr"), before, "seed {seed}");
+    }
+}
