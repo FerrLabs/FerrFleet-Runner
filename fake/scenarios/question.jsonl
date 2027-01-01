@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","session_id":"fake-session-0005","model":"fake-model"}
+{"type":"assistant","message":{"id":"msg_fake_1","content":[{"type":"text","text":"I need one answer before going on."}],"usage":{"input_tokens":90,"output_tokens":12}}}
+{"type":"result","subtype":"success","is_error":false,"result":"I need one answer before going on.","usage":{"input_tokens":90,"output_tokens":12}}

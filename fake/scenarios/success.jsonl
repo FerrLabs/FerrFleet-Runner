@@ -1,0 +1,6 @@
+{"type":"system","subtype":"init","session_id":"fake-session-0001","model":"fake-model"}
+{"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Looking at the repository."}}}
+{"type":"assistant","message":{"id":"msg_fake_1","content":[{"type":"text","text":"Looking at the repository."},{"type":"tool_use","id":"toolu_fake_1","name":"Bash","input":{"command":"ls"}}],"usage":{"input_tokens":120,"output_tokens":18}}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_fake_1","content":"README.md","is_error":false}]}}
+{"type":"assistant","message":{"id":"msg_fake_2","content":[{"type":"text","text":"Fake run completed."}],"usage":{"input_tokens":150,"output_tokens":9}}}
+{"type":"result","subtype":"success","is_error":false,"result":"Fake run completed.","usage":{"input_tokens":150,"output_tokens":27}}

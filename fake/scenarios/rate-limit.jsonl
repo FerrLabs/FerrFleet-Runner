@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","session_id":"fake-session-0003","model":"fake-model"}
+{"type":"result","subtype":"success","is_error":true,"result":"upstream API error: rate_limit_error, status 429","usage":{"input_tokens":0,"output_tokens":0}}

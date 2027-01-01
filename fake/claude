@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+scenarios="${FAKE_CLAUDE_SCENARIOS:-/opt/fake-claude/scenarios}"
+
+for arg in "$@"; do
+  if [ "$arg" = "--version" ]; then
+    echo "2.1.358 (Claude Code)"
+    exit 0
+  fi
+done
+
+prompt=$(cat)
+name=$(printf '%s\n' "$prompt" | sed -n 's/.*fake-scenario:\([a-z-][a-z-]*\).*/\1/p' | head -n 1)
+[ -f "$scenarios/$name.jsonl" ] || name=success
+
+if [ -f "$scenarios/$name.result.json" ]; then
+  ferrfleet-runner result "@$scenarios/$name.result.json" >&2
+fi
+
+cat "$scenarios/$name.jsonl"
+
+if grep -q '"is_error":true' "$scenarios/$name.jsonl"; then
+  exit 1
+fi
