@@ -64,6 +64,31 @@ It holds no credential of its own. The GitHub token it pushes with is minted
 per run by the API, scoped to that run's repository, and fetched at the moment
 it is needed; the private key that mints it never leaves the API.
 
+### How the agent's commits are published
+
+The agent commits locally, then runs `ferrfleet-runner push`. The runner
+recreates each local commit on the run's branch with GitHub's
+`createCommitOnBranch` mutation, so GitHub signs it and reports it as verified,
+with no signing key anywhere. This satisfies a ruleset that requires signed
+commits. The token stays out of the agent's hands, as for a clone.
+
+- The author is the owner of the token: the FerrFleet app, or the user behind the
+  GitHub connector when the agent pushes with it. The local `user.name` and
+  `user.email` are not used. The committer is GitHub.
+- The repository and branch are the ones in the run's configuration. The command
+  takes no argument.
+- A branch that does not exist yet is created at the commit the work started
+  from. A pull request branch that was deleted is not recreated.
+- A branch that moved is never overwritten. The command fails and says to fetch,
+  rebase and run it again.
+- The token needs `contents: write`.
+- GitHub cannot express merge commits, symlinks, submodules or file mode changes
+  (`chmod +x`, new executable files) this way. Such a commit is refused before
+  anything is sent. Editing an executable file keeps its mode.
+
+`git push` still works with the run's credentials, but its commits are unsigned.
+The agent is told to use `ferrfleet-runner push`.
+
 ### What is redacted, and what is not
 
 The agent can print anything it can read, so every event is redacted before it

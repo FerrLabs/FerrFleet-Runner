@@ -13,11 +13,13 @@ mod delta_buffer;
 mod event_queue;
 #[cfg(test)]
 mod fake_api;
+mod github;
 mod lease;
 mod log_redaction;
 mod mcp_config;
 mod mcp_preflight;
 mod private_file;
+mod publish;
 mod reaper;
 mod redact;
 mod redactor;
@@ -40,6 +42,7 @@ use lease::Lost;
 use sender::EventSender;
 
 const RUNNER_USAGE: &str = "usage: ferrfleet-runner result '<json>' | @<file>
+       ferrfleet-runner push
        ferrfleet-runner resolve-thread <thread_id>
        ferrfleet-runner pull-request <url>";
 
@@ -69,6 +72,7 @@ async fn main() -> Result<()> {
         Some("resolve-thread") => return subcommands::resolve_thread(&args).await,
         Some("pull-request") => return subcommands::pull_request(&args).await,
         Some("result") => return subcommands::result(&args).await,
+        Some("push") => return subcommands::push(&args).await,
         Some("agent") => return agent::run_subcommand(&args[2..]).await,
         Some("dispatch") => return agent::dispatch_subcommand(&args[2..]).await,
         _ => {}
