@@ -362,3 +362,87 @@ async fn a_mode_change_is_refused_before_anything_is_sent() {
     );
     assert!(api.received().is_empty());
 }
+
+fn advance_main(repos: &Repos) {
+    let other = repos.root.join(format!("main-{}", Uuid::new_v4()));
+    git(
+        &repos.root,
+        &["clone", "-q", &repos.url(), other.to_str().unwrap()],
+    );
+    std::fs::write(other.join("from-main.txt"), "main\n").unwrap();
+    commit_all(&other, "from main");
+    git(&other, &["push", "-q", "origin", "main"]);
+    git(&repos.work, &["fetch", "-q", "origin", "main"]);
+}
+
+#[tokio::test]
+async fn a_rebase_of_pushed_commits_is_not_mistaken_for_a_moved_branch() {
+    let repos = Repos::on_pr_branch();
+    repos.write("first.txt", "first\n");
+    commit_all(&repos.work, "first");
+    let api = repos.fake_github().await;
+    repos.publish(&api, "pr", true).await.unwrap();
+    let head = repos.origin_head("pr");
+    advance_main(&repos);
+    git(&repos.work, &["rebase", "-q", "origin/main"]);
+
+    let err = repos.publish(&api, "pr", true).await.unwrap_err();
+
+    let shown = err.to_string();
+    assert!(
+        shown.contains(&format!("git reset --keep {head}")),
+        "{shown}"
+    );
+    assert!(!shown.contains("FETCH_HEAD"), "{shown}");
+    assert_eq!(repos.origin_head("pr"), head);
+}
+
+#[tokio::test]
+async fn commits_of_the_base_branch_are_not_recreated() {
+    let repos = Repos::on_pr_branch();
+    advance_main(&repos);
+    let main = repos.origin_head("main");
+    git(&repos.work, &["rebase", "-q", "origin/main"]);
+    repos.write("mine.txt", "mine\n");
+    commit_all(&repos.work, "mine");
+    let api = repos.fake_github().await;
+
+    let published = repos.publish(&api, "pr", true).await.unwrap();
+
+    assert_eq!(published.commits, 1);
+    assert_eq!(inputs(&api)[0]["expectedHeadOid"], main.as_str());
+    assert_eq!(git(&repos.origin, &["rev-parse", "pr~1"]), main);
+}
+
+#[tokio::test]
+async fn a_push_that_failed_halfway_is_resumed_without_duplicates() {
+    let repos = Repos::on_pr_branch();
+    repos.write("one.txt", "one\n");
+    commit_all(&repos.work, "one");
+    repos.write("two.txt", "two\n");
+    commit_all(&repos.work, "two");
+    let (root, origin) = (repos.root.clone(), repos.origin.clone());
+    let api = FakeApi::routed(move |request, n| {
+        if n == 1 {
+            Reply::json(200, &json!({ "errors": [{ "message": "boom" }] }))
+        } else {
+            create_commit(&root, &origin, &request.body)
+        }
+    })
+    .await;
+
+    let err = repos.publish(&api, "pr", true).await.unwrap_err();
+    assert!(format!("{err:#}").contains("1 of 2 commits"), "{err:#}");
+
+    let err = repos.publish(&api, "pr", true).await.unwrap_err();
+    assert!(err.to_string().contains("FETCH_HEAD"), "{err}");
+
+    git(&repos.work, &["fetch", "-q", "origin", "pr"]);
+    git(&repos.work, &["rebase", "-q", "FETCH_HEAD"]);
+    repos.publish(&api, "pr", true).await.unwrap();
+
+    assert_eq!(
+        git(&repos.origin, &["log", "--format=%s", "main..pr"]),
+        "two\none"
+    );
+}

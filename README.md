@@ -81,6 +81,8 @@ commits. The token stays out of the agent's hands, as for a clone.
   from. A pull request branch that was deleted is not recreated.
 - A branch that moved is never overwritten. The command fails and says to fetch,
   rebase and run it again.
+- Pushed commits cannot be rewritten: a rebase, amend or reset of them is
+  refused. Commits that are already on another branch are not copied.
 - The token needs `contents: write`.
 - GitHub cannot express merge commits, symlinks, submodules or file mode changes
   (`chmod +x`, new executable files) this way. Such a commit is refused before

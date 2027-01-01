@@ -54,19 +54,14 @@ pub async fn publish(publication: &Publication<'_>) -> Result<Published> {
     let branch = checkout.branch.as_str();
 
     let remote_head = remote_head(dir, remote, branch).await?;
-    let shas = match &remote_head {
-        Some(head) => commits_since(dir, head, branch).await?,
+    match &remote_head {
+        Some(head) => ensure_descends_from(dir, head, branch).await?,
         None if checkout.existing => {
             bail!("branch {branch} no longer exists on GitHub; nothing was pushed")
         }
-        None => lines(
-            &text(
-                dir,
-                &["rev-list", "--reverse", "HEAD", "--not", "--remotes"],
-            )
-            .await?,
-        ),
-    };
+        None => {}
+    }
+    let shas = own_commits(dir, remote_head.as_deref()).await?;
     let Some(first) = shas.first() else {
         let head = remote_head.context("there is no commit to push")?;
         return Ok(Published { commits: 0, head });
@@ -77,16 +72,15 @@ pub async fn publish(publication: &Publication<'_>) -> Result<Published> {
         commits.push(read_commit(dir, sha).await?);
     }
 
-    let mut head = if let Some(head) = remote_head {
-        head
-    } else {
-        let base = text(dir, &["rev-parse", "--verify", &format!("{first}^")]).await?;
-        let refspec = format!("{base}:refs/heads/{branch}");
+    let mut head = text(dir, &["rev-parse", "--verify", &format!("{first}^")]).await?;
+    if remote_head.as_deref() != Some(head.as_str()) {
+        let refspec = format!("{head}:refs/heads/{branch}");
         git(dir, &["push", "--quiet", remote, &refspec])
             .await
-            .with_context(|| format!("creating branch {branch} on GitHub"))?;
-        base
-    };
+            .with_context(|| {
+                format!("moving branch {branch} to the commit your work starts from")
+            })?;
+    }
 
     for (done, commit) in commits.iter().enumerate() {
         head = create_commit(publication, &head, commit)
@@ -94,7 +88,12 @@ pub async fn publish(publication: &Publication<'_>) -> Result<Published> {
             .with_context(|| format!("{done} of {} commits were pushed", commits.len()))?;
     }
 
-    adopt(dir, remote, branch, &head).await?;
+    adopt(dir, remote, branch, &head).await.with_context(|| {
+        format!(
+            "all {} commits were pushed as {head}, but the local clone was not updated",
+            commits.len()
+        )
+    })?;
     Ok(Published {
         commits: commits.len(),
         head,
@@ -118,15 +117,30 @@ async fn remote_head(dir: &Path, remote: &str, branch: &str) -> Result<Option<St
         .map(|(sha, _)| sha.to_owned()))
 }
 
-async fn commits_since(dir: &Path, head: &str, branch: &str) -> Result<Vec<String>> {
+async fn ensure_descends_from(dir: &Path, head: &str, branch: &str) -> Result<()> {
     if git(dir, &["merge-base", "--is-ancestor", head, "HEAD"])
         .await
-        .is_err()
+        .is_ok()
     {
-        bail!(moved(branch));
+        return Ok(());
     }
-    let range = format!("{head}..HEAD");
-    Ok(lines(&text(dir, &["rev-list", "--reverse", &range]).await?))
+    let seen = lines(&text(dir, &["log", "--walk-reflogs", "--format=%H", "HEAD"]).await?);
+    if seen.iter().any(|sha| sha == head) {
+        bail!(
+            "local history no longer contains the head of {branch} (rebase, amend or reset): \
+             pushed commits cannot be rewritten. Run `git reset --keep {head}`, \
+             commit only your own changes, then push again"
+        );
+    }
+    bail!(moved(branch));
+}
+
+async fn own_commits(dir: &Path, remote_head: Option<&str>) -> Result<Vec<String>> {
+    let excluded = remote_head.map(|head| format!("^{head}"));
+    let mut args = vec!["rev-list", "--reverse", "HEAD"];
+    args.extend(excluded.as_deref());
+    args.extend(["--not", "--remotes"]);
+    Ok(lines(&text(dir, &args).await?))
 }
 
 async fn read_commit(dir: &Path, sha: &str) -> Result<Commit> {
