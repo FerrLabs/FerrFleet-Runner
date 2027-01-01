@@ -1,4 +1,6 @@
 use crate::config::Env;
+use crate::github;
+use crate::publish::{self, Publication};
 use crate::redactor::Redactor;
 use crate::review_threads;
 use crate::secrets;
@@ -37,6 +39,40 @@ pub(crate) async fn result(args: &[String]) -> Result<()> {
         .context("reporting the run result")?;
 
     info!("result recorded");
+    Ok(())
+}
+
+pub(crate) async fn push(args: &[String]) -> Result<()> {
+    if args.len() > 2 {
+        bail!(
+            "usage: ferrfleet-runner push (no arguments: the repository and branch are the run's)"
+        );
+    }
+    let env = Env::from_env().context("loading environment")?;
+    let sender = EventSender::new(env);
+    let checkout = sender
+        .fetch_config()
+        .await?
+        .checkout
+        .context("this run has no checked out repository to push to")?;
+    let token = sender.fetch_github_token().await?;
+    let dir = std::env::current_dir().context("reading the current directory")?;
+
+    let published = publish::publish(&Publication {
+        dir: &dir,
+        remote: &publish::github_remote(&checkout.repo),
+        graphql_url: github::GRAPHQL_URL,
+        token: &token,
+        checkout: &checkout,
+    })
+    .await?;
+
+    info!(
+        branch = %checkout.branch,
+        commits = published.commits,
+        head = %published.head,
+        "pushed"
+    );
     Ok(())
 }
 

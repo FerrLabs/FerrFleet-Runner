@@ -33,8 +33,15 @@ list. If an MCP GitHub tool is refused, that refusal is deliberate; do not \
 look for another way around it. Available CLI tools are `git`, `curl`, `jq`, \
 `python3` and `ferrfleet-runner`. Work in the current working directory: you \
 may write there and in /tmp, nowhere else. When a repository is checked \
-out, `git push` is already authenticated: push with plain `git push -u origin \
-HEAD`, never with a token in the remote URL, and never with --force. \
+out, commit locally with `git commit`, then publish your commits with \
+`ferrfleet-runner push`, even where your instructions say `git push`: GitHub \
+signs the commits it creates this way, and unsigned ones can block the merge. \
+Never put a token in a remote URL and never force a push. `ferrfleet-runner \
+push` takes no argument and publishes HEAD to the run's branch. If it says the \
+branch moved, run `git fetch origin <branch>`, `git rebase FETCH_HEAD` and \
+`ferrfleet-runner push` again. Never rebase, amend or reset commits already \
+pushed, onto the base branch included. It refuses merge commits, symlinks, submodules \
+and file mode changes: report that instead of working around it. \
 When a branch is already checked out for you, it is the run's branch: keep it, \
 never rename it (no `git branch -m`, no `git checkout -b` to another name), \
 push that exact branch name, and open the pull request from it, because a pull \

@@ -119,7 +119,12 @@ impl FakeApi {
         api
     }
 
+    #[allow(
+        deprecated,
+        reason = "ring has no post-quantum support; aws-lc-rs would need a C toolchain for the static musl builds"
+    )]
     fn at(port: u16) -> Self {
+        let _ = rustls::crypto::ring::default_provider().install_default();
         Self {
             url: format!("http://127.0.0.1:{port}"),
             received: Arc::default(),

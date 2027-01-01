@@ -7,10 +7,10 @@
 //! Le token n'apparaît jamais dans argv ni dans les journaux : il n'est
 //! utilisé que dans l'en-tête `Authorization` de la requête HTTP.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use serde_json::json;
 
-const GITHUB_GRAPHQL_URL: &str = "https://api.github.com/graphql";
+use crate::github;
 
 /// La mutation GraphQL de résolution, paramétrée.
 ///
@@ -46,27 +46,13 @@ pub async fn resolve_thread(token: &str, thread_id: &str) -> Result<()> {
         bail!("identifiant de fil de review invalide");
     }
 
-    let client = reqwest::Client::new();
-    let body = json!({
-        "query": RESOLVE_MUTATION,
-        "variables": { "id": thread_id },
-    });
-
-    let resp = client
-        .post(GITHUB_GRAPHQL_URL)
-        .bearer_auth(token)
-        .header("User-Agent", "ferrfleet-runner")
-        .json(&body)
-        .send()
-        .await
-        .context("appel a l'API GraphQL de GitHub")?
-        .error_for_status()
-        .context("reponse non-2xx de l'API GraphQL de GitHub")?;
-
-    let payload: serde_json::Value = resp
-        .json()
-        .await
-        .context("decodage de la reponse GraphQL")?;
+    let payload = github::graphql(
+        github::GRAPHQL_URL,
+        token,
+        RESOLVE_MUTATION,
+        json!({ "id": thread_id }),
+    )
+    .await?;
 
     if let Some(errors) = payload.get("errors") {
         bail!("erreur GraphQL en resolvant le fil {thread_id}: {errors}");
