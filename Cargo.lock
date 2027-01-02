@@ -137,7 +137,7 @@ version = "2026.9.2"
 dependencies = [
  "aho-corasick",
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "ferrfleet-shared",
  "fs4",
  "reqwest",
