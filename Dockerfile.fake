@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+FROM rust:1.101-bookworm@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e19 AS builder
+WORKDIR /build
+
+COPY Cargo.toml Cargo.lock ./
+COPY shared ./shared
+COPY runner ./runner
+
+RUN cargo build --release --bin ferrfleet-runner
+
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
+
+LABEL org.opencontainers.image.source="https://github.com/FerrLabs/FerrFleet-Runner" \
+      org.opencontainers.image.description="Replays scripted agent transcripts with no real LLM." \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates git \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home --uid 1000 --shell /bin/bash runner
+
+COPY --from=builder /build/target/release/ferrfleet-runner /usr/local/bin/ferrfleet-runner
+COPY fake/claude /usr/local/bin/claude
+COPY fake/scenarios /opt/fake-claude/scenarios
+RUN install -d -o runner -g runner /workdir \
+ && git config --system --add safe.directory /workdir
+
+USER runner
+WORKDIR /workdir
+
+ENTRYPOINT ["/usr/local/bin/ferrfleet-runner"]

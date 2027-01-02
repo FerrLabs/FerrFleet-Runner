@@ -1,0 +1,1 @@
+{"action":"create","note":"Filed it.","issue":{"project":"demo","title":"Fix login","kind":"bug","priority":"high","labels":[],"body":"Steps to reproduce","acceptance_criteria":["Login works","A test covers it"],"related":[]}}

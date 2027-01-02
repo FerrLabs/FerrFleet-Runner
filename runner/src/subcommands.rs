@@ -8,7 +8,7 @@ use crate::sender::EventSender;
 use anyhow::{Context, Result, bail};
 use tracing::info;
 
-fn read_result_argument(arg: &str) -> Result<serde_json::Value> {
+pub(crate) fn read_result_argument(arg: &str) -> Result<serde_json::Value> {
     let raw = match arg.strip_prefix('@') {
         Some(path) => std::fs::read_to_string(path)
             .with_context(|| format!("reading the result from {path}"))?,

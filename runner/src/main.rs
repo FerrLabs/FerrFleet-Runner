@@ -13,6 +13,8 @@ mod delta_buffer;
 mod event_queue;
 #[cfg(test)]
 mod fake_api;
+#[cfg(test)]
+mod fake_claude_tests;
 mod github;
 mod lease;
 mod log_redaction;

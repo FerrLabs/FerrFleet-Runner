@@ -534,6 +534,23 @@ control (this repository ignores it). `RUNNER_REPLICAS` sets how many runners
 start, `RUNNER_TAG` which image they run. `stop_grace_period` is 30 minutes, so
 `docker compose down` lets runs in progress finish first.
 
+## Fake runner for tests
+
+`ghcr.io/ferrlabs/ferrfleet/runner-fake` is the same runner binary with no Claude CLI and no credentials. Its `claude` is a shell stub that replays a canned stream-json transcript and opens no socket. Set it as `FERRFLEET_RUNNER_IMAGE` to exercise a workflow without an LLM.
+
+Put `fake-scenario:<name>` anywhere in the prompt to pick the transcript. No marker, or an unknown one, plays `success`.
+
+| Scenario | Outcome |
+| --- | --- |
+| `success` | Tool call and result, exit 0 |
+| `failure` | Application error, exit 1 |
+| `rate-limit` | Provider 429 error, exit 1 |
+| `session-limit` | "You've hit your session limit" message, exit 1 |
+| `question` | Records a result with `questions` for the user to answer |
+| `structured` | Records a FerrTrack AI `create` reply as the result |
+
+Transcripts live in `fake/scenarios/`. A scenario with a `<name>.result.json` also runs `ferrfleet-runner result` on it, as an agent would.
+
 ## What is in here
 
 `shared/` is the contract: the shapes the API and the runner agree on

@@ -172,6 +172,11 @@ jobs:
       - name: mcp-grafana lists the datasources of a Grafana over stdio
         run: tests/mcp_grafana_smoke.sh ferrfleet-runner:ci
 
+      - name: The fake image builds and its claude answers the version check
+        run: |
+          docker build --file Dockerfile.fake --tag ferrfleet-runner-fake:ci .
+          docker run --rm --entrypoint claude ferrfleet-runner-fake:ci --version
+
   action:
     name: Action manifest
     runs-on: ubuntu-latest

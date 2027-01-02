@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","session_id":"fake-session-0004","model":"fake-model"}
+{"type":"assistant","message":{"id":"msg_fake_1","content":[{"type":"text","text":"You've hit your session limit · resets 10:20pm (UTC)"}],"usage":{"input_tokens":0,"output_tokens":0}}}
+{"type":"result","subtype":"success","is_error":true,"result":"You've hit your session limit · resets 10:20pm (UTC)","usage":{"input_tokens":0,"output_tokens":0}}

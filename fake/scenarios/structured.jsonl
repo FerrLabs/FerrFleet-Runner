@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","session_id":"fake-session-0006","model":"fake-model"}
+{"type":"assistant","message":{"id":"msg_fake_1","content":[{"type":"text","text":"Filed the issue."}],"usage":{"input_tokens":200,"output_tokens":40}}}
+{"type":"result","subtype":"success","is_error":false,"result":"Filed the issue.","usage":{"input_tokens":200,"output_tokens":40}}
